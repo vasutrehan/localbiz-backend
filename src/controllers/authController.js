@@ -30,9 +30,14 @@ const sendTokenResponse = (user, statusCode, res) => {
 // @access Public
 exports.register = asyncHandler(async (req, res, next) => {
   const { name, email, password, phone, role } = req.body;
+  const normalizedEmail = String(email || '').trim().toLowerCase();
   const allowedRole = ['customer', 'owner'].includes(role) ? role : 'customer';
 
-  const user = await User.create({ name, email, password, phone, role: allowedRole });
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`[AUTH][REGISTER] email=${normalizedEmail} role=${allowedRole} pwLen=${String(password || '').length}`);
+  }
+
+  const user = await User.create({ name, email: normalizedEmail, password, phone, role: allowedRole });
   sendTokenResponse(user, 201, res);
 });
 
@@ -41,13 +46,24 @@ exports.register = asyncHandler(async (req, res, next) => {
 // @access Public
 exports.login = asyncHandler(async (req, res, next) => {
   const { email, password } = req.body;
-  if (!email || !password) return next(new ErrorResponse('Please provide email and password', 400));
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!normalizedEmail || !password) return next(new ErrorResponse('Please provide email and password', 400));
 
-  const user = await User.findOne({ email }).select('+password');
-  if (!user) return next(new ErrorResponse('Invalid credentials', 401));
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`[AUTH][LOGIN] email=${normalizedEmail} pwLen=${String(password || '').length}`);
+  }
+
+  const user = await User.findOne({ email: normalizedEmail }).select('+password');
+  if (!user) {
+    if (process.env.NODE_ENV === 'development') console.log('[AUTH][LOGIN] user not found');
+    return next(new ErrorResponse('Invalid credentials', 401));
+  }
 
   const isMatch = await user.matchPassword(password);
-  if (!isMatch) return next(new ErrorResponse('Invalid credentials', 401));
+  if (!isMatch) {
+    if (process.env.NODE_ENV === 'development') console.log('[AUTH][LOGIN] password mismatch');
+    return next(new ErrorResponse('Invalid credentials', 401));
+  }
 
   user.lastLogin = Date.now();
   await user.save({ validateBeforeSave: false });

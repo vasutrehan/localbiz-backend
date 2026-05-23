@@ -1,125 +1,114 @@
-# 🚀 LocalBiz Backend — Node.js + MongoDB + Python ML
+# 🏪 LocalBiz Backend
 
-## Stack
-| Layer | Tech |
-|-------|------|
-| Runtime | Node.js 18 |
-| Framework | Express.js |
-| Database | MongoDB Atlas (Mongoose) |
-| Auth | JWT + bcrypt |
-| Real-time | Socket.io |
-| Caching | Redis |
-| ML Service | Python 3.11 + FastAPI + Scikit-learn |
-| Containerisation | Docker + Docker Compose |
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-18-green?style=for-the-badge&logo=nodedotjs" />
+  <img src="https://img.shields.io/badge/Express.js-4.x-black?style=for-the-badge&logo=express" />
+  <img src="https://img.shields.io/badge/MongoDB-Atlas-brightgreen?style=for-the-badge&logo=mongodb" />
+  <img src="https://img.shields.io/badge/Socket.io-4.x-010101?style=for-the-badge&logo=socketdotio" />
+  <img src="https://img.shields.io/badge/Redis-7-red?style=for-the-badge&logo=redis" />
+  <img src="https://img.shields.io/badge/Docker-Compose-blue?style=for-the-badge&logo=docker" />
+  <img src="https://img.shields.io/badge/Deployed-Render-46E3B7?style=for-the-badge&logo=render" />
+</p>
+
+> **REST API** for LocalBiz — a smart hyperlocal business discovery platform. Handles authentication, geospatial search, reviews, real-time notifications and routes requests to the Python ML service.
+
+🔗 **Live API:** `https://localbiz-backend.onrender.com/api`  
+📱 **Mobile App:** [LocalBiz React Native](https://github.com/vasutrehan/localbiz)  
+🤖 **ML Service:** [LocalBiz ML](https://github.com/vasutrehan/localbiz-ml)
 
 ---
 
-## 🗂 Project Structure
-```
-LocalBiz-Backend/
-├── src/
-│   ├── server.js              ← Entry point (Express + Socket.io)
-│   ├── config/db.js           ← MongoDB connection
-│   ├── models/
-│   │   ├── User.js            ← Users (JWT methods, bcrypt)
-│   │   ├── Business.js        ← Businesses (2dsphere geo index, text index)
-│   │   ├── Review.js          ← Reviews (auto avg-rating aggregation)
-│   │   └── Notification.js
-│   ├── controllers/
-│   │   ├── authController.js
-│   │   ├── businessController.js
-│   │   ├── reviewController.js
-│   │   ├── notificationController.js
-│   │   └── adminController.js
-│   ├── routes/
-│   │   ├── auth.js
-│   │   ├── businesses.js
-│   │   ├── reviews.js
-│   │   ├── notifications.js
-│   │   ├── recommendations.js ← Calls Python ML service
-│   │   └── admin.js
-│   ├── middleware/
-│   │   ├── auth.js            ← JWT protect + role authorize
-│   │   ├── error.js           ← Global error handler
-│   │   └── advancedResults.js ← Filter/sort/paginate any model
-│   └── utils/
-│       ├── asyncHandler.js
-│       ├── errorResponse.js
-│       └── seeder.js          ← DB seed script
+## ✨ Features
 
-LocalBiz-ML/
-├── main.py                    ← FastAPI app (recommend, similar endpoints)
-├── requirements.txt
-└── Dockerfile
+- 🔐 **JWT Authentication** with bcrypt password hashing
+- 📍 **Geospatial Search** — find businesses within X km using MongoDB 2dsphere index
+- 🔍 **Full-text Search** across business names, tags and categories
+- ⭐ **Reviews & Ratings** with auto-aggregation via Mongoose hooks
+- 🔔 **Real-time Notifications** via Socket.io
+- 🤖 **AI Recommendations** — proxies requests to Python FastAPI ML service
+- 🛡️ **Multi-layer Security** — Helmet, rate limiting, XSS clean, mongo-sanitize
+- 👥 **Role-based Access Control** — customer / owner / admin
+
+---
+
+## 🗂 Architecture
+
+```
+📱 React Native App
+       ↓  HTTP/REST
+🖥️  Node.js + Express  (this repo — port 5000)
+       ↓  Internal HTTP
+🤖  Python FastAPI ML  (port 8000)
+       ↓  Both read/write
+🗄️  MongoDB Atlas (Cloud)
+       ↕
+🔴  Redis Cache (port 6379)
 ```
 
 ---
 
-## ⚡ Quick Start
+## ⚡ Quick Start (Local)
 
-### 1. Clone and install
+### Prerequisites
+- Node.js 18+
+- MongoDB Atlas account (free)
+- Redis (optional)
+
 ```bash
-cd LocalBiz-Backend
-cp .env.example .env
-# Fill in your MONGO_URI and JWT_SECRET
+# 1. Clone and install
+git clone https://github.com/vasutrehan/localbiz-backend
+cd localbiz-backend
 npm install
-```
 
-### 2. Seed the database
-```bash
-npm run seed          # import data
-npm run seed -- -d    # destroy data
-```
-
-### 3. Start the server
-```bash
-npm run dev     # development (nodemon)
-npm start       # production
-```
-
-### 4. Start the ML service
-```bash
-cd LocalBiz-ML
+# 2. Configure environment
 cp .env.example .env
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+# Edit .env and fill in MONGO_URI and JWT_SECRET
+
+# 3. Seed the database with sample data
+npm run seed
+
+# 4. Start the server
+npm run dev        # development (nodemon, hot reload)
+npm start          # production
 ```
 
-### 5. Or run everything with Docker
+Server starts at: `http://localhost:5000`
+
+### Run with Docker Compose (Recommended)
 ```bash
-cp .env.example .env   # fill in MONGO_URI + JWT_SECRET
+cp .env.example .env
 docker-compose up --build
 ```
+Starts backend + ML service + Redis in one command.
 
 ---
 
 ## 📡 API Reference
 
-### Auth  `POST /api/auth/...`
+### Auth — `/api/auth`
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
 | POST | `/register` | ✗ | Register new user |
-| POST | `/login` | ✗ | Login, returns JWT |
-| GET | `/me` | ✓ | Current user profile |
-| PUT | `/updateprofile` | ✓ | Update name/phone |
+| POST | `/login` | ✗ | Login, get JWT token |
+| GET | `/me` | ✓ | Get current user profile |
+| PUT | `/updateprofile` | ✓ | Update name / phone |
 | PUT | `/updatepassword` | ✓ | Change password |
-| PUT | `/saved/:businessId` | ✓ | Toggle save/unsave |
+| PUT | `/saved/:businessId` | ✓ | Toggle save/unsave business |
 | GET | `/logout` | ✓ | Clear auth cookie |
 
-### Businesses  `GET/POST /api/businesses/...`
+### Businesses — `/api/businesses`
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| GET | `/` | ✗ | All businesses (filter/sort/paginate) |
-| GET | `/nearby?lat=&lng=&distance=5` | ✗ | **Geospatial near query** |
-| GET | `/search?q=dal+makhani` | ✗ | Full-text search |
-| GET | `/:id` | ✗ | Single business |
-| POST | `/` | owner/admin | Create business |
+| GET | `/` | ✗ | List all (filter / sort / paginate) |
+| GET | `/nearby?lat=&lng=&distance=5` | ✗ | **Geospatial proximity search** |
+| GET | `/search?q=pizza` | ✗ | Full-text search |
+| GET | `/:id` | ✗ | Single business details |
+| POST | `/` | owner/admin | Create business listing |
 | PUT | `/:id` | owner/admin | Update business |
 | DELETE | `/:id` | owner/admin | Delete business |
-| POST | `/:id/whatsapp-click` | ✗ | Track WhatsApp click |
 | PUT | `/:id/verify` | admin | Verify business |
 
-### Reviews  `GET/POST /api/businesses/:id/reviews`
+### Reviews — `/api/businesses/:id/reviews`
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
 | GET | `/businesses/:id/reviews` | ✗ | Get all reviews |
@@ -129,71 +118,50 @@ docker-compose up --build
 | PUT | `/reviews/:id/reply` | owner | Owner reply |
 | PUT | `/reviews/:id/helpful` | ✓ | Mark helpful |
 
-### Recommendations  `GET /api/recommendations`
+### Recommendations — `/api/recommendations`
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| GET | `/?lat=&lng=` | ✓ | AI-powered recommendations |
+| GET | `/?lat=&lng=` | ✓ | AI-powered personalised recommendations |
 
-### Admin  `GET/PUT /api/admin/...`
+### Admin — `/api/admin`
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
 | GET | `/stats` | admin | Dashboard stats |
 | GET | `/users` | admin | All users |
 | PUT | `/users/:id` | admin | Update user role |
-| GET | `/businesses` | admin | All businesses |
-| PUT | `/reviews/:id` | admin | Moderate review |
-
-### ML Service  `http://localhost:8000`
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/recommend?userId=&lat=&lng=` | Personalised recommendations |
-| GET | `/similar/:businessId?lat=&lng=` | Similar businesses |
-| GET | `/health` | Health check |
 
 ---
 
-## 🔌 Connecting to the React Native App
+## 🔒 Security
 
-In `LocalBiz/src/store/authStore.ts`, replace mock calls:
-```ts
-import axios from 'axios';
-const API = axios.create({ baseURL: 'http://YOUR_IP:5000/api' });
-
-login: async (email, password) => {
-  const res = await API.post('/auth/login', { email, password });
-  const { user, token } = res.data;
-  await SecureStore.setItemAsync('token', token);
-  set({ user, token, isAuthenticated: true });
-}
-```
-
-In `LocalBiz/src/store/businessStore.ts`:
-```ts
-fetchBusinesses: async () => {
-  const { userLocation } = get();
-  const res = await API.get('/businesses/nearby', {
-    params: { lat: userLocation.latitude, lng: userLocation.longitude, distance: 5 }
-  });
-  set({ businesses: res.data.data });
-}
-```
+| Layer | Implementation |
+|-------|---------------|
+| Password hashing | bcryptjs (10 rounds) |
+| Authentication | JWT (30d expiry) |
+| HTTP headers | Helmet |
+| Rate limiting | 100 req / 15 min globally |
+| NoSQL injection | express-mongo-sanitize |
+| XSS protection | xss-clean |
+| CORS | Configured for mobile |
 
 ---
 
-## 🔒 Security Features
-- JWT authentication with expiry
-- bcrypt password hashing (salt rounds: 10)
-- Rate limiting (100 req/15min globally, 20 req/15min on auth)
-- Helmet HTTP headers
-- MongoDB query sanitisation (prevent NoSQL injection)
-- Input validation with express-validator
-- CORS configured
-- Compression middleware
+## 🌐 Deployment
 
-## 🌐 Deployment (Railway)
-1. Push `LocalBiz-Backend` to GitHub
-2. Create new Railway project → "Deploy from GitHub"
-3. Add environment variables from `.env.example`
-4. Railway auto-detects Node.js and deploys
+Deployed on **Render** (free tier). See [`render.yaml`](./render.yaml) for full configuration.
 
-Same process for `LocalBiz-ML` (Railway supports Python/Uvicorn).
+**Environment Variables required in Render dashboard:**
+| Variable | Description |
+|----------|-------------|
+| `MONGO_URI` | MongoDB Atlas connection string |
+| `JWT_SECRET` | Auto-generated by Render |
+| `ML_SERVICE_URL` | URL of the deployed ML service |
+
+---
+
+## 👨‍💻 Author
+
+**Vasu Trehan** | B.Tech CSE | Dr. ADGIPS (2022–26)  
+Major Project under Ms. Apurva Jain
+
+[![GitHub](https://img.shields.io/badge/GitHub-vasutrehan-black?style=flat&logo=github)](https://github.com/vasutrehan)

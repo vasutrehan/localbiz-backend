@@ -65,7 +65,25 @@ UserSchema.methods.getSignedJwtToken = function () {
 
 // Match password
 UserSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  if (!this.password) return false;
+
+  const stored = String(this.password);
+  const bcryptLooksLikeHash = stored.startsWith('$2');
+
+  // Normal path: stored password is a bcrypt hash
+  if (bcryptLooksLikeHash) {
+    return await bcrypt.compare(enteredPassword, stored);
+  }
+
+  // Legacy path: stored password might be plaintext (from older seeds/versions).
+  // If it matches, re-save so it becomes bcrypt-hashed going forward.
+  if (stored === enteredPassword) {
+    this.password = enteredPassword; // triggers pre('save') hashing
+    await this.save({ validateBeforeSave: false });
+    return true;
+  }
+
+  return false;
 };
 
 module.exports = mongoose.model('User', UserSchema);
